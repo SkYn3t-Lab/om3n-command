@@ -3,6 +3,12 @@
 Each version's entry is its release notes. The newest is first, and `om3n-command.ps1 selftest` checks that it is
 the version the app itself reports (`om3n-command.ps1 version`).
 
+## 1.0.1 (2026-12-02)
+
+- The sign-in list's log (`om3n-command-startup.log`) keeps earlier runs, the newest 3000 lines, instead of only the
+  latest one. The run after an unclean shutdown, when Intel's tuning service has put every processor setting back to
+  stock, can now still be read days later. `om3n-command.ps1 startup run` still prints only the run it just made.
+
 ## 1.0.0 (2026-11-21)
 
 The first release.

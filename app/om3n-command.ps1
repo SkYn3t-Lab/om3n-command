@@ -22,7 +22,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'om3n-command-lib.ps1'); Protect-AppProcess
 $toolParameters = @($MyInvocation.MyCommand.Parameters.Keys)
-$AppVersion = '1.0.0'
+$AppVersion = '1.0.1'
 $modeByte = @{ quiet = 0x10; normal = 0x20; turbo = 0x30 }
 $stateDir = Join-Path $env:ProgramData 'SkYn3tLab'
 function Write-Journal([string]$text) {
