@@ -719,10 +719,12 @@ switch ($Command) {
         else {
           if ($null -eq $known -or $isNew) { Set-Content $marker $crash }
           if ($hold) { Set-Content $heldFile (@($crash) + $hold) } elseif (Test-Path $heldFile) { Remove-Item $heldFile }
-          Set-Content $log ('{0:yyyy-MM-dd HH:mm:ss} startup run, {1} command(s)' -f (Get-Date), ($lines.Count - $hold.Count))
+          $prior = @(if (Test-Path $log) { Get-Content $log })
+          if ($prior.Count -gt 3000) { $prior = $prior[-3000..-1]; Set-Content $log $prior }
+          Add-Content $log ('{0:yyyy-MM-dd HH:mm:ss} startup run, {1} command(s)' -f (Get-Date), ($lines.Count - $hold.Count))
           if ($hold) { Add-Content $log ('{0:HH:mm:ss} the PC stopped without a clean shutdown at {1}: {2} undervolt line(s) held back this time: {3}' -f (Get-Date), $crash, $hold.Count, ($hold -join ' | ')) }
           foreach ($line in $lines) { if ($line -notin $hold) { [void](Invoke-StartupLine $line) } }
-          Get-Content $log
+          Get-Content $log | Select-Object -Skip $prior.Count
         }
       }
       'restore' {
