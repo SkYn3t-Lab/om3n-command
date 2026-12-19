@@ -510,8 +510,16 @@ process at every sign-in, and it sends its own lighting and fan setting) and its
 `HPDiagsCap`, `HPNetworkCap`, `HPSysInfoCap`, `HpTouchpointAnalyticsService`). Nothing is uninstalled and the AMD
 driver's services stay. What you give up: OMEN Gaming Hub altogether until you run `on`, and AMD Software's overlay,
 hotkeys, recording and update notices. AMD Software still opens by hand and starts its background part until you
-sign out. A driver install or an app
-update may turn the starts back on: run `off` again.
+sign out.
+
+Driver installs turn the starts back on: AMD's installer registers `StartCN` and `StartDVR` again, and Windows
+Update's HP component update sets HP's services back to Automatic. So `off` also registers a guard task,
+`SkYn3tLab-om3n-command-vendor-guard`, which runs as the system account when Windows starts, 30 seconds after AMD's
+installer registers either task, and 30 seconds after Windows Update installs anything. It turns off any start that
+came back and ends the copies that were running, writing one line for each time it acts to
+`C:\ProgramData\SkYn3tLab\om3n-command-vendor-guard.log`. While everything stays off it does nothing, so AMD
+Software opened by hand keeps running. `on` removes the guard. `.\vendor-startup.ps1 guard` registers it again (or
+removes it) to match the current choice; the installer runs it.
 
 ## Lighting before you sign in
 

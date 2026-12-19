@@ -75,6 +75,7 @@ if ($null -ne $w -and ($Repair -or -not (Test-TaskHere $tBoot))) {
   if ($w -match '-Look "?([^" ]+)') { Invoke-Tool 'app\lights-at-boot.ps1' 'on', $Matches[1] | Select-Object -First 1 }
   else { "warning: the sign-in screen lighting task names no look; set it again on the app's Lighting page" }
 }
+@(Invoke-Tool 'app\vendor-startup.ps1' @('guard')) | Where-Object { $_ -like '* guard task *' }
 
 Invoke-Tool 'app\om3n-command-shortcut.ps1' @()
 $check = @(Invoke-Tool 'app\om3n-command-check.ps1' @())

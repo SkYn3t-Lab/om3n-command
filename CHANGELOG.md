@@ -3,6 +3,14 @@
 Each version's entry is its release notes. The newest is first, and `om3n-command.ps1 selftest` checks that it is
 the version the app itself reports (`om3n-command.ps1 version`).
 
+## 1.0.2 (2026-12-19)
+
+- With "OMEN Gaming Hub and AMD Software start with Windows" off, a driver install no longer turns them back on for
+  good. AMD's installer registers AMD Software's sign-in tasks again, and Windows Update's HP component update sets
+  HP's services back to automatic; a guard task now turns them off again when Windows starts and 30 seconds after
+  either kind of install, and closes the copies that started. It acts only when something came back, writes each
+  time it acts to `om3n-command-vendor-guard.log`, and is removed when the switch is turned on.
+
 ## 1.0.1 (2026-12-02)
 
 - The sign-in list's log (`om3n-command-startup.log`) keeps earlier runs, the newest 3000 lines, instead of only the

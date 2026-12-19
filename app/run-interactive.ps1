@@ -6,11 +6,12 @@ $name = 'SkYn3tLab-oneshot-' + [IO.Path]::GetFileNameWithoutExtension($Script) +
 $arg = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command `"try { & '$Script' $ScriptArgs *> '$out' } catch { `$_ | Out-String | Add-Content '$out'; exit 1 }`""
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg
 $principal = New-ScheduledTaskPrincipal -UserId $User -LogonType Interactive -RunLevel Highest
-Register-ScheduledTask -TaskName $name -Action $action -Principal $principal -Force | Out-Null
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName $name -Action $action -Principal $principal -Settings $settings -Force | Out-Null
 try {
   Start-ScheduledTask -TaskName $name
   $t = 0
-  do { Start-Sleep -Seconds 2; $t += 2; $st = (Get-ScheduledTask -TaskName $name).State } while ($st -eq 'Running' -and $t -lt $WaitSec)
+  do { Start-Sleep -Seconds 2; $t += 2; $st = (Get-ScheduledTask -TaskName $name).State } while (($st -eq 'Running' -or $st -eq 'Queued') -and $t -lt $WaitSec)
   "task state=$st after ${t}s  lastResult=0x$('{0:X}' -f (Get-ScheduledTaskInfo -TaskName $name).LastTaskResult)"
   if (Test-Path $out) { Get-Content $out } else { 'NO OUTPUT FILE' }
 } finally {
