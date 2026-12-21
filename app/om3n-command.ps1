@@ -22,7 +22,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'om3n-command-lib.ps1'); Protect-AppProcess
 $toolParameters = @($MyInvocation.MyCommand.Parameters.Keys)
-$AppVersion = '1.0.4'
+$AppVersion = '1.0.5'
 $modeByte = @{ quiet = 0x10; normal = 0x20; turbo = 0x30 }
 $stateDir = Join-Path $env:ProgramData 'SkYn3tLab'
 function Write-Journal([string]$text) {
@@ -421,6 +421,11 @@ switch ($Command) {
     if ($ControlId -ne 0x11B -and ($out -match 'CHANGED 0x0000011B active 0->1')) {
       '--- restoring Vmax Stress (0x11B) to 0, which the service changed on its own'
       & $tool -ControlId 0x11B -Value 0 | Where-Object { $_ -match 'ApplyChanges|CHANGED|controls changed|FAILED|ABORT' }
+    }
+    if ($ControlId -ne 0x30 -and "$out" -match 'CHANGED 0x00000030 active ([0-9.]+)->') {
+      $was = $Matches[1]
+      "--- restoring the power limit (0x30) to $was, which the service changed on its own"
+      & $tool -ControlId 0x30 -Value $was | Where-Object { $_ -match 'ApplyChanges|CHANGED|controls changed|FAILED|ABORT|already' }
     }
   }
   'status' {

@@ -3,6 +3,14 @@
 Each version's entry is its release notes. The newest is first, and `om3n-command.ps1 selftest` checks that it is
 the version the app itself reports (`om3n-command.ps1 version`).
 
+## 1.0.5 (2026-12-21)
+
+- A processor setting written at the value it already has is no longer sent to Intel's service, which answered it
+  with "did not attempt", so the change journal marked every sign-in's processor lines as failed. The line now says
+  the control is already at that value.
+- Raising a turbo ratio made Intel's service raise the processor power limit as well (125 W to 155 W on the PC it
+  was measured on). The app now puts the power limit back to what it was, the way it already puts back Vmax Stress.
+
 ## 1.0.4 (2026-12-21)
 
 - Monitor color profiles, on Home and on the Displays page: **AMD** puts every monitor on the graphics driver's

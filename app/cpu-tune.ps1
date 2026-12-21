@@ -116,6 +116,9 @@ public static class CpuTune {
         foreach (decimal v in c.SupportedValues) { if (v < lo) lo = v; if (v > hi) hi = v; }
         if (value < lo || value > hi) { sb.AppendLine(string.Format("ABORT: {0} is outside the range {1}..{2} the service gives for control 0x{3:X8}; nothing sent", value, lo, hi, controlId)); return sb.ToString(); }
       }
+      // a control already at the value is left alone: the service answers such a proposal with DidNotAttempt, which
+      // reads as a failure, and the sign-in list writes every saved value on every sign-in
+      if (value == c.ActiveValue) { sb.AppendLine(string.Format("already {0} on control 0x{1:X8}: nothing sent", value, controlId)); return sb.ToString(); }
       // Intel's own client sends its default token, a process id of 0
       var token = new IronCity.Common.SdkClientToken();
       var proposals = new List<IronCity.Core.XtuTuningProposal>();
