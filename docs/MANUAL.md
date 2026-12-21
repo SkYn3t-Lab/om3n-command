@@ -393,6 +393,12 @@ voltage, clock, temperatures and power for a set time (run it in the desktop ses
 `pixelformat`, `vsr`, `freesync`, `integerscaling`. Setting `hdr`, `colordepth` or `pixelformat` blanks the
 screen for a moment. Two monitors of the same model have the same name, so check which number is which before you change one.
 
+A brightness, contrast, color strength, tint or warmth change made on the Displays page goes into the sign-in list
+once the driver accepts it (`display -Display <n> -Set <setting> -Value <v>`), and its line is taken off when the
+slider is back at the driver's normal value. A driver reinstall, which puts the driver's defaults back, is then
+undone a minute after the next sign-in. A change made with the command above is not added; put the line in the
+sign-in list yourself to keep it.
+
 ### The monitor's own menu
 
 ```powershell

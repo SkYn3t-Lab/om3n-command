@@ -947,6 +947,10 @@ function Save-Startup($v) {
   Set-StartupLines '^cpu -ControlId 0x(22|4F) ' @("cpu -ControlId 0x22 -Value $v", "cpu -ControlId 0x4F -Value $v")
 }
 $gpuVoltDone = { param($r) if ("$r" -match '\(accepted\)' -and "$r" -match 'setting 37 now reads (\d+)') { $v = [int]$Matches[1]; Set-StartupLines '^gpu -Setting OD_VOLTAGE ' @($(if ($v -lt [int](Get-GpuSetting 'OD_VOLTAGE').default) { "gpu -Setting OD_VOLTAGE -Value $v" })) } }
+$dispDone = { param($r) $t = "$r"; if ($t -match 'set (brightness|contrast|saturation|hue|temperature) = (-?\d+) on display (\d+): rc=0') {
+    $k = $Matches[1]; $v = [int]$Matches[2]; $n = $Matches[3]
+    $def = if ($t -match ("\b$k\s+current=-?\d+ default=(-?\d+)")) { [int]$Matches[1] } else { $null }
+    Set-StartupLines "^display -Display $n -Set $k " @($(if ($null -eq $def -or $v -ne $def) { "display -Display $n -Set $k -Value $v" })) } }
 function Set-StartupLines([string]$pattern, [string[]]$lines) {
   $f = Join-Path $env:ProgramData 'SkYn3tLab\om3n-command-startup.txt'
   $keep = @(if (Test-Path $f) { Get-Content $f | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' -and $_ -notmatch $pattern } })
@@ -1022,7 +1026,7 @@ function Show-Displays {
       if (-not $panel) { continue }
       if ($line -match '^\s+(brightness|contrast|saturation|hue|temperature)\s+current=(-?\d+) default=(-?\d+) range (-?\d+)\.\.(-?\d+) step (\d+)') {
         $k = $Matches[1]; $tag = @{ display = $n; set = $k }
-        $s = New-Slider ([int]$Matches[4]) ([int]$Matches[5]) ([int]$Matches[6]) ([int]$Matches[2]) $labels[$k][1] $tag { param($sl) Start-Ctl "display -Display $($sl.Tag.data.display) -Set $($sl.Tag.data.set) -Value $([int]$sl.Value)" $null 'Changing the picture...' }
+        $s = New-Slider ([int]$Matches[4]) ([int]$Matches[5]) ([int]$Matches[6]) ([int]$Matches[2]) $labels[$k][1] $tag { param($sl) Start-Ctl "display -Display $($sl.Tag.data.display) -Set $($sl.Tag.data.set) -Value $([int]$sl.Value)" $dispDone 'Changing the picture...' }
         [void](Add-Row $panel $labels[$k][0] "Normal is $($Matches[3])$($labels[$k][1])" $s)
       } elseif ($line -match '^\s+gpuscaling\s+supported=1 current=(\d)') {
         [void](Add-Row $panel 'Scale small resolutions to fill the screen' '' (New-Switch ($Matches[1] -eq '1') @{ display = $n } { Start-Ctl "display -Display $($this.Tag.display) -Set gpuscaling -Value $([int][bool]$this.IsChecked)" $null 'Changing the scaling...' }))

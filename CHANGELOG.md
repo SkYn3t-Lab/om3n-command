@@ -3,6 +3,13 @@
 Each version's entry is its release notes. The newest is first, and `om3n-command.ps1 selftest` checks that it is
 the version the app itself reports (`om3n-command.ps1 version`).
 
+## 1.0.3 (2026-12-21)
+
+- A picture setting changed on the Displays page (brightness, contrast, color strength, tint or warmth) now
+  goes into the sign-in list once the driver accepts it, one line per display and setting, and comes off it
+  when the slider is back at the driver's normal value. A clean driver install or AMD's Cleanup Utility puts
+  the driver's defaults back; the app now sets your values again a minute after the next sign-in.
+
 ## 1.0.2 (2026-12-19)
 
 - With "OMEN Gaming Hub and AMD Software start with Windows" off, a driver install no longer turns them back on for
