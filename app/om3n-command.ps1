@@ -22,7 +22,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'om3n-command-lib.ps1'); Protect-AppProcess
 $toolParameters = @($MyInvocation.MyCommand.Parameters.Keys)
-$AppVersion = '1.0.3'
+$AppVersion = '1.0.4'
 $modeByte = @{ quiet = 0x10; normal = 0x20; turbo = 0x30 }
 $stateDir = Join-Path $env:ProgramData 'SkYn3tLab'
 function Write-Journal([string]$text) {
@@ -218,7 +218,7 @@ $changes = switch ($Command) {
   'light' { $true }
   'lights' { $Mode -ne '' }
   'memory' { $Mode -ne '' }
-  'display' { $Set -ne '' }
+  'display' { $Set -ne '' -or $Mode -in 'om3n', 'amd' }
   'monitor' { $Set -ne '' }
   'startup' { $Mode -in 'on', 'off', 'restore', 'drop' }
   'log' { $Mode -in 'on', 'off' }
@@ -583,13 +583,23 @@ switch ($Command) {
     $tool = Join-Path $PSScriptRoot 'radeon-display.ps1'
     if (-not (Test-Path $tool)) { throw "radeon-display.ps1 must sit beside om3n-command.ps1 ($tool not found)" }
     $adlx = Join-Path $PSScriptRoot 'radeon-adlx.ps1'
-    if (-not $Set) { & $tool; if (Test-Path $adlx) { '  through the newer interface:'; & $adlx | ForEach-Object { "  $_" } } }
+    . (Join-Path $PSScriptRoot 'om3n-command-color.ps1')
+    $colorSet = { param($n, $k, $v) & $tool -Display $n -Set $k -Value $v -Simulate:$Simulate }
+    if ($Mode) {
+      if ($Mode -notin 'om3n', 'amd') { throw 'say which color profile: om3n or amd' }
+      Invoke-ColorProfile $Mode (Read-DisplayColors @(& $tool)) $colorSet -Simulate:$Simulate
+    }
+    elseif (-not $Set) { & $tool; "  color profile: $(Get-ColorProfile)"; if (Test-Path $adlx) { '  through the newer interface:'; & $adlx | ForEach-Object { "  $_" } } }
     elseif ($Value -eq '') { throw 'give -Value with -Set' }
     elseif ($Set -in 'freesync', 'vsr', 'integerscaling') {
       if (-not (Test-Path $adlx)) { throw "radeon-adlx.ps1 must sit beside om3n-command.ps1 ($adlx not found)" }
       & $adlx -Feature $Set -Display $Display -Enable ([int]$Value) -Simulate:$Simulate
     }
-    else { & $tool -Display $Display -Set $Set -Value ([int]$Value) -Simulate:$Simulate }
+    else {
+      $out = @(& $tool -Display $Display -Set $Set -Value ([int]$Value) -Simulate:$Simulate); $out
+      $r = "$($out | Where-Object { "$_" -match '^set ' } | Select-Object -First 1)"
+      if ($Set -in $colorKeys -and -not $Simulate -and $r -match 'rc=0') { Save-ColorSlider (Read-DisplayColors @(& $tool)) $Display $Set ([int]$Value) $colorSet }
+    }
   }
   'monitor' {
     . (Join-Path $PSScriptRoot 'om3n-command-monitor.ps1')

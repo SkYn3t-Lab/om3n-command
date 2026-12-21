@@ -3,6 +3,17 @@
 Each version's entry is its release notes. The newest is first, and `om3n-command.ps1 selftest` checks that it is
 the version the app itself reports (`om3n-command.ps1 version`).
 
+## 1.0.4 (2026-12-21)
+
+- Monitor color profiles, on Home and on the Displays page: **AMD** puts every monitor on the graphics driver's
+  own picture, **Om3n** on yours. The Om3n picture is kept per monitor by its serial number, so it follows a
+  monitor when the cables or the order of the monitors change, and it is put back a minute after every sign-in
+  (one `display om3n` line on the sign-in list). Each color slider moved on Displays is kept in the Om3n picture.
+  Switching to AMD keeps the Om3n picture for later. The per-display lines 1.0.3 wrote are taken over into it.
+- `om3n-command.ps1 display om3n` and `display amd` do the same from the command line.
+- The lighting looks on Home and on the Lighting page are a selector now: only the look being held is lit.
+  Every look button used to be drawn filled, so next to the monitor color profiles all of them read as selected.
+
 ## 1.0.3 (2026-12-21)
 
 - A picture setting changed on the Displays page (brightness, contrast, color strength, tint or warmth) now

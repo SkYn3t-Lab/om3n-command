@@ -53,12 +53,12 @@ The window opens the size and place it was closed at (kept in
 
 | Page | What you do there |
 |---|---|
-| Home | On the right, the settings changed most: the case fan setting, the processor undervolt, the graphics undervolt, the graphics card's fan curve (drag a point; it is sent when you let go), the fan stop, your saved lighting looks and the settings in force (the same commands as their own pages; applied changes go into the sign-in list). On the left (above, in a narrow window), a live telemetry console, refreshed every second: one row per reading with its last three minutes as a chart, drawn as the Logging page draws its own (a scale at the left, a mark every 30 seconds, the warning value as a dashed line). Processor temperature, load and clock, power; graphics temperature, hotspot, memory temperature, load and clocks, power and fan, frames per second and the longest frame of the second, graphics memory; memory, network, drive activity. Below: the settings in force (fans, undervolt, top speed, power limit, drive temperature) and your saved lighting looks. Each line is green while its reading is in a reasonable range, amber from its warning value and red from its danger value; a reading with no limit (load, network, drive activity) is gray. The value itself turns amber, then red, the same way. The scales and limits are this PC's own: the processor's critical temperature, the ranges the graphics driver gives each reading, the card's memory size, and the temperatures set on the Alerts page; memory turns amber at 85 % and red at 95 % full. Power has no line, because no interface reports the cap the firmware actually holds |
+| Home | On the right, the settings changed most: the case fan setting, the processor undervolt, the graphics undervolt, the graphics card's fan curve (drag a point; it is sent when you let go), the fan stop, the monitor color profile (AMD or Om3n), your saved lighting looks and the settings in force (the same commands as their own pages; applied changes go into the sign-in list). On the left (above, in a narrow window), a live telemetry console, refreshed every second: one row per reading with its last three minutes as a chart, drawn as the Logging page draws its own (a scale at the left, a mark every 30 seconds, the warning value as a dashed line). Processor temperature, load and clock, power; graphics temperature, hotspot, memory temperature, load and clocks, power and fan, frames per second and the longest frame of the second, graphics memory; memory, network, drive activity. Below: the settings in force (fans, undervolt, top speed, power limit, drive temperature) and your saved lighting looks. Each line is green while its reading is in a reasonable range, amber from its warning value and red from its danger value; a reading with no limit (load, network, drive activity) is gray. The value itself turns amber, then red, the same way. The scales and limits are this PC's own: the processor's critical temperature, the ranges the graphics driver gives each reading, the card's memory size, and the temperatures set on the Alerts page; memory turns amber at 85 % and red at 95 % full. Power has no line, because no interface reports the cap the firmware actually holds |
 | Fans | Pick Quiet, Balanced, Performance or Om3n (`fan auto`, which switches between the three by processor temperature), and set the two temperatures Om3n uses (they are remembered) |
-| Lighting | Press a saved look, or give each light a color and an effect; save what you set as a new look. Below: brightness, direction and more colors per light; what each light shows while the PC sleeps; and the two live effects (color by temperature or load, pulse with the sound), with Stop |
+| Lighting | Press a saved look (the one in force is lit), or give each light a color and an effect; save what you set as a new look. Below: brightness, direction and more colors per light; what each light shows while the PC sleeps; and the two live effects (color by temperature or load, pulse with the sound), with Stop |
 | Processor | The top speed at each number of busy cores (from the lowest speed Intel's service accepts to the processor's own top factory speed, 100 MHz a step), the undervolt, a switch that puts it back at every sign-in, and the memory speed for the next restart (it asks before sending; the BIOS retrains the memory at that restart) |
 | Graphics | On/off switches for the Radeon features, sliders for sharpening and the frame rate limit (each across the range the driver gives), the power limit and the undervolt. Below: the clock and current limits (move a slider, then press Set; nothing is sent until you do), the 3D settings (V-Sync, anti-aliasing, anisotropic filtering, tessellation) and a button that clears the shader cache |
-| Displays | Brightness, contrast, color strength, tint and warmth for each monitor, plus scaling and HDR, then each monitor's own menu over DDC/CI |
+| Displays | The monitor color profile (AMD or Om3n), then brightness, contrast, color strength, tint and warmth for each monitor, plus scaling and HDR, then each monitor's own menu over DDC/CI |
 | Sensors | Every reading the PC offers without a driver of its own, live, one row each: its value now and the lowest, highest and average seen, with a button to start those again. The processor (temperature, load, clock, power), each processor thread's load and clock, the graphics card (temperatures, clocks, voltage, power, fan, memory, and the driver's other sensors under AMD's own names), memory, network and drive. Not there, because Windows offers them only through a kernel driver: a temperature per core, the motherboard's voltages, the case fans and the pump |
 | Logging | What the recorder wrote down, as one line per reading over the last hour, 6 hours, 24 hours or 7 days, with lowest, average and highest; each line takes the color of its highest value in the time shown (green, amber, red, or gray for a reading with no limit); unclean shutdowns marked in red; the hottest moment of each reading; the crash reports and graphics driver reset reports. Live: the charts are read again every 5 seconds for the last hour and every 30 seconds for the longer spans |
 | Alerts | The temperature alerts: on or off for each reading, the two temperatures each alerts from, how long a reading must stay there and how long the app stays quiet afterwards |
@@ -101,6 +101,7 @@ As installed, by folder (see "Where everything is").
 | `app\om3n-command-shortcut.ps1` | Puts the `Om3n Command` shortcuts on your desktop and in the Start menu (run once, as administrator) |
 | `app\om3n-command-page-more.ps1` | The extra controls on the Fans, Lighting, Processor and Graphics pages |
 | `app\om3n-command-hid.ps1` | Sets the four case lighting zones by writing to the lighting controller directly (no HP software) |
+| `app\om3n-command-color.ps1` | The monitor color profiles, AMD and Om3n, and your kept picture |
 | `app\om3n-command-hold.ps1` | Hold my settings: decides what to put back when OMEN Gaming Hub replaces a setting |
 | `app\lights-at-boot.ps1` | Applies a saved lighting look when Windows starts, before sign-in (`on <look>`, `off`) |
 | `tools\gpu-reset-dumps.ps1` | Opens the newest graphics driver reset dumps with the Windows debugger and prints what each says |
@@ -393,11 +394,23 @@ voltage, clock, temperatures and power for a set time (run it in the desktop ses
 `pixelformat`, `vsr`, `freesync`, `integerscaling`. Setting `hdr`, `colordepth` or `pixelformat` blanks the
 screen for a moment. Two monitors of the same model have the same name, so check which number is which before you change one.
 
-A brightness, contrast, color strength, tint or warmth change made on the Displays page goes into the sign-in list
-once the driver accepts it (`display -Display <n> -Set <setting> -Value <v>`), and its line is taken off when the
-slider is back at the driver's normal value. A driver reinstall, which puts the driver's defaults back, is then
-undone a minute after the next sign-in. A change made with the command above is not added; put the line in the
-sign-in list yourself to keep it.
+### Color profiles
+
+```powershell
+.\om3n-command.ps1 display om3n      # every monitor on your picture
+.\om3n-command.ps1 display amd       # every monitor on the graphics driver's own picture
+```
+
+Two color profiles sit on Home and at the top of the Displays page. **AMD** puts the brightness, contrast, color
+strength, tint and warmth of every monitor at the graphics driver's own values. **Om3n** puts your picture on: the
+values you set, kept per monitor by its serial number in `om3n-command-color-om3n.txt`, so the picture follows a
+monitor to another cable or another place in the order. A color slider moved on Displays (or a `-Set` of one of
+those five with the command above) is kept in the Om3n picture once the driver accepts it, and a value back at the
+driver's own is taken out; moving one while AMD is in use switches to Om3n and puts the rest of your picture on too.
+While Om3n is in use, the sign-in list holds one `display om3n` line, so a driver reinstall or reset, which puts
+the driver's own values back, is undone a minute after the next sign-in. Switching to AMD takes the line off and
+keeps your picture for later. The per-display lines version 1.0.3 put on the sign-in list are taken over into the
+picture the first time.
 
 ### The monitor's own menu
 

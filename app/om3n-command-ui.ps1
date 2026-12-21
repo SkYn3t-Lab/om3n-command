@@ -86,7 +86,7 @@ Import-Dash
     <Style x:Key="Seg" TargetType="RadioButton">
       <Setter Property="Foreground" Value="#EDE4E1"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Margin" Value="0,0,6,0"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-        <Border x:Name="b" Background="#171026" BorderBrush="#2A1F3D" BorderThickness="1" CornerRadius="4" Padding="14,6"><ContentPresenter/></Border>
+        <Border x:Name="b" Background="#171026" BorderBrush="#2A1F3D" BorderThickness="1" CornerRadius="4" Padding="14,6"><ContentPresenter HorizontalAlignment="Center"/></Border>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="#5E4590"/></Trigger>
           <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="Background" Value="#7B2FF7"/><Setter TargetName="b" Property="BorderBrush" Value="#7B2FF7"/></Trigger>
@@ -563,13 +563,16 @@ function Show-Home {
   $homeZero.IsEnabled = $false
   $script:homeZeroRow = Add-Row $sideCol 'Stop the fan when the card is cool' '' $homeZero
 
+  $h = X "<TextBlock Style='{DynamicResource Group}' Text='Monitor colors'/>"; [void]$sideCol.Children.Add($h)
+  Add-ColorProfileButtons $sideCol
+
   if (Test-Has 'lights') {
   $h = X "<TextBlock Style='{DynamicResource Group}' Text='Lighting'/>"; [void]$sideCol.Children.Add($h)
-  $names = @((Get-LightProfiles).Keys)
-  $looks = X "<UniformGrid Margin='0,0,-8,0'/>"; $looks.Columns = [Math]::Max(1, [Math]::Min(4, $names.Count)); [void]$sideCol.Children.Add($looks)
+  $names = Get-LookButtonNames
+  $looks = X "<WrapPanel/>"; [void]$sideCol.Children.Add($looks)
   foreach ($nm in $names) {
-    $b = New-Button $nm { Set-HoldSettings -Look $this.Tag; Start-Ctl "lights $($this.Tag)" $null "Applying the $($this.Tag) lighting..." } -Primary
-    $b.Tag = $nm; $b.Margin = '0,0,8,8'; [void]$looks.Children.Add($b)
+    $b = New-LookButton $nm 'homelook' { Set-HoldSettings -Look $this.Tag; Start-Ctl "lights $($this.Tag)" $null "Applying the $($this.Tag) lighting..." }
+    $b.Margin = '0,0,8,8'; [void]$looks.Children.Add($b)
   }
   }
 
@@ -831,6 +834,11 @@ function Show-Fans {
 }
 
 function Get-LightProfiles { Get-Looks }
+function Get-LookButtonNames { $k = @((Get-LightProfiles).Keys); @($k | Where-Object { $_ -eq 'Dark' }) + @($k | Where-Object { $_ -ne 'Dark' }) }
+function New-LookButton([string]$name, [string]$group, [scriptblock]$onClick) {
+  $b = X "<RadioButton Style='{DynamicResource Seg}'/>"; $b.GroupName = $group; $b.Content = $name; $b.Tag = $name
+  $b.IsChecked = ("$((Get-HoldSettings).look)" -eq $name); $b.Add_Click($onClick); $b
+}
 $zoneNames = [ordered]@{ Logo = 'Front logo'; InternalBar = 'Inside light bar'; FrontFan = 'Front fan'; CpuFan = 'Processor cooler'; Ram = 'Memory' }
 $effects = [ordered]@{ 'Solid color' = 'static'; 'Breathing' = 'breathing'; 'Color cycle' = 'cycle'; 'Blinking' = 'blinking'; 'Wave' = 'wave'; 'Spiral' = 'spiral'; 'Off' = 'off' }
 $themes = [ordered]@{ 'My color' = 'custom'; 'Galaxy' = 'galaxy'; 'Volcano' = 'volcano'; 'Jungle' = 'jungle'; 'Ocean' = 'ocean'; 'Omen' = 'omen'; 'Unicorn' = 'unicorn'; 'Arcane' = 'arcane'; 'Valorant' = 'valorant'; 'HyperX' = 'hyperx' }
@@ -860,8 +868,8 @@ function Show-Lighting {
   $c = Add-Card
   [void]$c.Children.Add((X "<TextBlock Style='{DynamicResource H2}' Text='Saved looks' Margin='0,0,0,8'/>"))
   $wrap = X "<WrapPanel/>"; [void]$c.Children.Add($wrap); $script:lookButtons = @()
-  foreach ($n in (Get-LightProfiles).Keys) {
-    $b = New-Button $n { Initialize-Zones $this.Tag; Set-HoldSettings -Look $this.Tag; Start-Ctl "lights $($this.Tag)" $null "Applying the $($this.Tag) look..."; Show-Lighting } -Primary; $b.Tag = $n; [void]$wrap.Children.Add($b); $script:lookButtons += $b
+  foreach ($n in (Get-LookButtonNames)) {
+    $b = New-LookButton $n 'pagelook' { Initialize-Zones $this.Tag; Set-HoldSettings -Look $this.Tag; Start-Ctl "lights $($this.Tag)" $null "Applying the $($this.Tag) look..."; Show-Lighting }; $b.Margin = '0,0,8,8'; [void]$wrap.Children.Add($b); $script:lookButtons += $b
   }
   $save = X "<StackPanel Orientation='Horizontal' Margin='0,12,0,0'><TextBlock Text='Save what is set below as' VerticalAlignment='Center' Margin='0,0,8,0'/><TextBox x:Name='name' Width='150' VerticalAlignment='Center'/></StackPanel>"
   $script:saveName = $save.FindName('name')
@@ -947,10 +955,27 @@ function Save-Startup($v) {
   Set-StartupLines '^cpu -ControlId 0x(22|4F) ' @("cpu -ControlId 0x22 -Value $v", "cpu -ControlId 0x4F -Value $v")
 }
 $gpuVoltDone = { param($r) if ("$r" -match '\(accepted\)' -and "$r" -match 'setting 37 now reads (\d+)') { $v = [int]$Matches[1]; Set-StartupLines '^gpu -Setting OD_VOLTAGE ' @($(if ($v -lt [int](Get-GpuSetting 'OD_VOLTAGE').default) { "gpu -Setting OD_VOLTAGE -Value $v" })) } }
-$dispDone = { param($r) $t = "$r"; if ($t -match 'set (brightness|contrast|saturation|hue|temperature) = (-?\d+) on display (\d+): rc=0') {
-    $k = $Matches[1]; $v = [int]$Matches[2]; $n = $Matches[3]
-    $def = if ($t -match ("\b$k\s+current=-?\d+ default=(-?\d+)")) { [int]$Matches[1] } else { $null }
-    Set-StartupLines "^display -Display $n -Set $k " @($(if ($null -eq $def -or $v -ne $def) { "display -Display $n -Set $k -Value $v" })) } }
+. (Join-Path $PSScriptRoot 'om3n-command-color.ps1')
+$script:colorButtons = @()
+function Show-ColorProfile {
+  $p = Get-ColorProfile
+  foreach ($set in $colorButtons) { foreach ($k in 'om3n', 'amd') { $set.$k.IsChecked = ($k -eq $p) }; $set.note.Text = $(if ($p -eq 'om3n') { 'Om3n: your picture. Each color slider you move on Displays is kept in it and put back at every sign-in.' } else { "AMD: every monitor at the graphics driver's own picture." }) }
+}
+function Set-ColorProfile([string]$name) {
+  Start-Ctl "display $name" { param($r) Show-ColorProfile; if ($state.page -eq 'Displays') { Select-Page 'Displays' } } "Putting the monitors on the $(if ($name -eq 'om3n') { 'Om3n' } else { 'AMD' }) picture..."
+}
+function Add-ColorProfileButtons($panel) {
+  $seg = X "<StackPanel Orientation='Horizontal' Margin='0,0,0,6'/>"; $set = @{}
+  foreach ($c in @(@('amd', 'AMD'), @('om3n', 'Om3n'))) {
+    $b = X "<RadioButton Style='{DynamicResource Seg}'/>"; $b.GroupName = 'colors' + $colorButtons.Count; $b.Content = $c[1]; $b.Tag = $c[0]
+    $b.Add_Click({ Set-ColorProfile $this.Tag }); $set[$c[0]] = $b; [void]$seg.Children.Add($b)
+  }
+  $set.note = X "<TextBlock Style='{DynamicResource Note}' Margin='0,0,0,8' TextWrapping='Wrap'/>"
+  [void]$panel.Children.Add($seg); [void]$panel.Children.Add($set.note)
+  $script:colorButtons = @($colorButtons | Where-Object { $_.note.IsLoaded }) + @($set)
+  Show-ColorProfile
+}
+$dispDone = { param($r) Show-ColorProfile; if ("$r" -match 'color profile: om3n' -and $state.page -eq 'Displays') { Select-Page 'Displays' } }
 function Set-StartupLines([string]$pattern, [string[]]$lines) {
   $f = Join-Path $env:ProgramData 'SkYn3tLab\om3n-command-startup.txt'
   $keep = @(if (Test-Path $f) { Get-Content $f | Where-Object { $_.Trim() -and $_ -notmatch '^\s*#' -and $_ -notmatch $pattern } })
@@ -1008,6 +1033,8 @@ function Show-Graphics {
 
 function Show-Displays {
   Add-Title 'Displays' 'Picture settings for each monitor through the graphics driver, then each monitor''s own menu. Slide and let go to apply.'
+  $pc = Add-Card; $h = X "<TextBlock Style='{DynamicResource H2}' Margin='0,0,0,6' Text='Color profile'/>"; [void]$pc.Children.Add($h)
+  Add-ColorProfileButtons $pc
   $script:dispHost = X "<StackPanel/>"; [void]$Page.Children.Add($dispHost)
   [void]$dispHost.Children.Add((X "<TextBlock Text='Reading the monitors...' Style='{DynamicResource Note}'/>"))
   Start-Ctl 'display' {
@@ -1151,7 +1178,7 @@ if ($SelfTest) {
   if ($Exercise) {
     $click = { param($c) $c.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))) }
     Select-Page "Fans"; Wait-Jobs; if ($state.fan) { & $click $fanChoice[$state.fan]; Wait-Jobs; "selftest: pressed the fan choice already in force ($($state.fan)); status bar: $($Busy.Text)" }
-    Select-Page "Lighting"; Wait-Jobs; if ($lookButtons) { & $click $lookButtons[0]; Wait-Jobs; "selftest: pressed the saved look $($lookButtons[0].Tag); status bar: $($Busy.Text)" }
+    Select-Page "Lighting"; Wait-Jobs; $held = @($lookButtons | Where-Object { $_.IsChecked })[0]; if ($held) { & $click $held; Wait-Jobs; "selftest: pressed the saved look in force, $($held.Tag); status bar: $($Busy.Text); looks lit: $(@($lookButtons | Where-Object { $_.IsChecked } | ForEach-Object { $_.Tag }) -join ',')" }
     $signIn = { "$((Get-Content (Join-Path $env:ProgramData 'SkYn3tLab\om3n-command-startup.txt')) -match 'FanCurve')" }
     Select-Page "Home"; Wait-Jobs
     $wasFan = Get-FanProfile
